@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Quest — الكل في واحد</title>
+    <style>
+        :root {
+            --bg: #0f131a;
+            --card: #181f2c;
+            --card-2: #222b3d;
+            --accent: #00e676;
+            --warn: #ffab00;
+            --cool: #29b6f6;
+            --text: #f5f7fa;
+            --muted: #9aa7bd;
+            --border: #2e3a52;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+        .app { max-width: 860px; margin: 0 auto; }
+        .top-bar {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px;
+            margin-bottom: 14px;
+        }
+        .tabs { display: flex; gap: 8px; }
+        .tab-btn {
+            background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+            padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700;
+        }
+        .tab-btn.active { background: var(--accent); color: #07190f; border-color: var(--accent); }
+        .xp-pill { background: rgba(0,230,118,.14); color: var(--accent); padding: 6px 12px; border-radius: 999px; font-weight: 700; }
+        .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .step {
+            background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px; text-align: center; color: var(--muted); font-size: .9rem;
+        }
+        .step.active { border-color: var(--accent); color: var(--text); background: var(--card-2); font-weight: 700; }
+        .step.done { border-color: #2e7d32; color: #81c784; }
+        .panel {
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 24px; text-align: center;
+        }
+        .start-title { font-size: 1.9rem; color: var(--accent); margin-bottom: 8px; }
+        .start-sub { color: var(--muted); margin-bottom: 18px; }
+        .select-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 18px; }
+        select {
+            background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+            padding: 11px 16px; border-radius: 10px; font-size: 1rem; min-width: 240px;
+        }
+        .btn {
+            border: none; border-radius: 12px; padding: 12px 20px; font-size: .98rem;
+            font-weight: 700; cursor: pointer; transition: transform .15s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: var(--accent); color: #07190f; }
+        .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+        .btn-warn { background: var(--warn); color: #1b1200; }
+        .phase-badge {
+            display: inline-block; padding: 5px 14px; border-radius: 999px;
+            font-size: .85rem; font-weight: 700; margin-bottom: 10px;
+        }
+        .p-warmup { background: rgba(255,171,0,.16); color: var(--warn); }
+        .p-workout { background: rgba(0,230,118,.16); color: var(--accent); }
+        .p-cooldown { background: rgba(41,182,246,.16); color: var(--cool); }
+        .progress-wrap { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin: 12px 0 18px; }
+        .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width .3s; }
+        .anim-box {
+            width: 180px; height: 120px; margin: 0 auto 14px;
+            background: var(--card-2); border: 1px solid var(--border); border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        @keyframes pulseMove {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.06); }
+        }
+        .anim-shape { animation: pulseMove 1.4s ease-in-out infinite; transform-origin: center; }
+        .exercise-name { font-size: 1.6rem; margin-bottom: 6px; }
+        .meta { color: var(--muted); margin-bottom: 10px; }
+        .timer { font-size: 2.8rem; font-weight: 800; letter-spacing: 2px; margin: 10px 0; }
+        .tip {
+            background: var(--card-2); border-right: 4px solid var(--accent);
+            padding: 12px 14px; border-radius: 10px; text-align: right; color: #dce3ee; margin: 14px 0 18px;
+        }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .code-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .lang-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        pre {
+            direction: ltr; text-align: left; background: #0b0f15; border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px; overflow-x: auto; color: #d6e4ff; font-size: .88rem; line-height: 1.5;
+            max-height: 440px;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="top-bar">
+        <div class="tabs">
+            <button class="tab-btn active" id="tabGame">🎮 اللعبة التفاعلية</button>
+            <button class="tab-btn" id="tabCode">💻 الأكواد (Python / C++ / Java / JS)</button>
+        </div>
+        <div class="xp-pill" id="xpDisplay">XP: 0 | المستوى 1</div>
+    </div>
+
+    <div id="gameView">
+        <div class="stepper">
+            <div class="step" id="st-warmup">1. التسخين</div>
+            <div class="step" id="st-workout">2. التمارين</div>
+            <div class="step" id="st-cooldown">3. إراحة العضلات</div>
+        </div>
+
+        <div class="panel" id="startScreen">
+            <div class="start-title">Gym Quest — جاهز للتحدي؟</div>
+            <p class="start-sub">ابدأ الجلسة لتنتقل تلقائياً عبر التسخين، التمارين الأساسية، ثم إراحة العضلات.</p>
+            <div class="select-row">
+                <select id="planSelect">
+                    <option value="push">دفع (صدر + أكتاف + تراي)</option>
+                    <option value="pull">سحب (ظهر + بايسبس)</option>
+                    <option value="legs">أرجل (رباعية + خلفية + سمانة)</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" id="startBtn">▶ ابدأ التمرين</button>
+        </div>
+
+        <div class="panel hidden" id="gameScreen">
+            <div class="phase-badge" id="phaseBadge">المرحلة</div>
+            <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="anim-box" id="animBox"></div>
+            <div class="exercise-name" id="exName">-</div>
+            <div class="meta" id="exMeta">-</div>
+            <div class="timer" id="timerDisplay">00:30</div>
+            <div class="tip" id="exTip">-</div>
+            <div class="actions">
+                <button class="btn btn-secondary" id="toggleTimerBtn">⏸ إيقاف/تشغيل المؤقت</button>
+                <button class="btn btn-warn hidden" id="skipRestBtn">⏭ تخطي الراحة</button>
+                <button class="btn btn-primary" id="nextBtn">✔ التالي</button>
+            </div>
+        </div>
+
+        <div class="panel hidden" id="endScreen">
+            <div class="start-title">🏆 أحسنت! أنهيت الجلسة</div>
+            <p class="start-sub" id="summaryText">تمت إضافة نقاط الخبرة بنجاح.</p>
+            <button class="btn btn-primary" id="restartBtn">↻ جلسة جديدة</button>
+        </div>
+    </div>
+
+    <div class="panel hidden" id="codeView">
+        <div class="code-toolbar">
+            <div class="lang-buttons">
+                <button class="tab-btn active" data-lang="python">Python</button>
+                <button class="tab-btn" data-lang="cpp">C++</button>
+                <button class="tab-btn" data-lang="java">Java</button>
+                <button class="tab-btn" data-lang="js">JavaScript</button>
+            </div>
+            <div class="lang-buttons">
+                <button class="btn btn-secondary" id="copyCodeBtn">📋 نسخ الكود</button>
+                <button class="btn btn-primary" id="downloadCodeBtn">⬇ تحميل الملف</button>
+            </div>
+        </div>
+        <pre id="codeOutput"></pre>
+    </div>
+</div>
+
+<script>
+    const PLANS = {
+        push: {
+            warmup: [
+                { name: "دوران الكتفين والذراعين", meta: "تسخين مفصلي", sec: 20, tip: "ابدأ بدوائر صغيرة ثم كبّرها." },
+                { name: "ضغط خفيف", meta: "تهيئة الصدر والتراي", sec: 20, tip: "حافظ على ثبات الجذع." }
+            ],
+            workout: [
+                { name: "بنش برس", meta: "3 مجموعات × 10 تكرارات", sets: 3, rest: 45, tip: "أنزل بتحكم وادفع بقوة." },
+                { name: "دفع كتف بالدمبل", meta: "3 مجموعات × 10 تكرارات", sets: 3, rest: 45, tip: "لا تقفل المرفقين بقوة." }
+            ],
+            cooldown: [
+                { name: "إطالة الصدر", meta: "إراحة وتهدئة الصدر", sec: 25, tip: "تنفّس بعمق واشعر بتمدد لطيف." }
+            ]
+        },
+        pull: {
+            warmup: [
+                { name: "تجديف بدون وزن", meta: "تسخين الظهر", sec: 20, tip: "ضم لوحي الكتف برفق." }
+            ],
+            workout: [
+                { name: "سحب عالي أمامي", meta: "3 مجموعات × 10 تكرارات", sets: 3, rest: 45, tip: "اسحب بالمرفقين للأسفل." },
+                { name: "مرجحة بايسبس", meta: "3 مجموعات × 12 تكرار", sets: 3, rest: 40, tip: "تجنب المرجحة بالخصر." }
+            ],
+            cooldown: [
+                { name: "وضعية الطفل", meta: "إراحة الظهر", sec: 30, tip: "أرخِ رقبتك وكتفيك." }
+            ]
+        },
+        legs: {
+            warmup: [
+                { name: "سكوات بوزن الجسم", meta: "تسخين الفخذين", sec: 25, tip: "اجعل الركبتين مع مشط القدم." }
+            ],
+            workout: [
+                { name: "سكوات أو جهاز الدفع", meta: "3 مجموعات × 10 تكرارات", sets: 3, rest: 60, tip: "ثبّت كعب القدم على الأرض." },
+                { name: "مرجحة خلفية", meta: "3 مجموعات × 12 تكرار", sets: 3, rest: 45, tip: "تحكم في مرحلة النزول." }
+            ],
+            cooldown: [
+                { name: "إطالة الفخذ الخلفي", meta: "إراحة الأرجل", sec: 30, tip: "انحنِ من مفصل الورك." }
+            ]
+        }
+    };
+
+    const CODE_SNIPPETS = {
+        python: {
+            filename: "gym_quest.py",
+            content: `import time
+
+def countdown(sec, label):
+    for s in range(sec, 0, -1):
+        print(f"\\r{label}: {s}s  ", end="", flush=True)
+        time.sleep(1)
+    print(f"\\r{label}: Done!  ")
+
+xp = 0
+print("1. Warm-up")
+countdown(5, "Shoulder Rolls"); xp += 10
+print("2. Workout")
+for i in range(1, 4):
+    input(f"Bench Press Set {i}/3 - Press Enter..."); xp += 15
+    if i < 3: countdown(5, "Rest")
+print("3. Cool-down")
+countdown(5, "Chest Stretch"); xp += 40
+print(f"Finished! XP: {xp}")`
+        },
+        cpp: {
+            filename: "gym_quest.cpp",
+            content: `#include <iostream>
+#include <thread>
+#include <chrono>
+using namespace std;
+
+void countdown(int sec, const string& label) {
+    for (int s = sec; s > 0; --s) {
+        cout << "\\r" << label << ": " << s << "s  " << flush;
+        this_thread::sleep_for(chrono::seconds(1));
+    }
+    cout << "\\r" << label << ": Done!\\n";
+}
+
+int main() {
+    int xp = 0;
+    cout << "1. Warm-up\\n"; countdown(3, "Warmup"); xp += 10;
+    cout << "2. Workout\\n";
+    for (int i = 1; i <= 3; ++i) {
+        cout << "Set " << i << "/3 (Enter)"; cin.get(); xp += 15;
+        if (i < 3) countdown(3, "Rest");
+    }
+    cout << "3. Cool-down\\n"; countdown(3, "Stretch"); xp += 40;
+    cout << "Done! XP: " << xp << "\\n";
+    return 0;
+}`
+        },
+        java: {
+            filename: "GymQuest.java",
+            content: `import java.util.Scanner;
+public class GymQuest {
+    public static void main(String[] args) throws Exception {
+        Scanner sc = new Scanner(System.in);
+        int xp = 0;
+        System.out.println("1. Warm-up"); Thread.sleep(1000); xp += 10;
+        System.out.println("2. Workout");
+        for (int i = 1; i <= 3; i++) {
+            System.out.print("Set " + i + "/3 - Enter..."); sc.nextLine(); xp += 15;
+        }
+        System.out.println("3. Cool-down"); Thread.sleep(1000); xp += 40;
+        System.out.println("Done! XP: " + xp);
+        sc.close();
+    }
+}`
+        },
+        js: {
+            filename: "gym_quest.js",
+            content: `const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function run() {
+  let xp = 0;
+  console.log("1. Warm-up"); await sleep(1000); xp += 10;
+  console.log("2. Workout");
+  for (let i = 1; i <= 3; i++) { console.log("Set " + i + "/3"); xp += 15; }
+  console.log("3. Cool-down"); await sleep(1000); xp += 40;
+  console.log("Done! XP:", xp);
+}
+run();`
+        }
+    };
+
+    let queue = [], idx = 0, currentSet = 1, isResting = false, remaining = 0, intervalId = null, paused = false;
+    let xp = Number(localStorage.getItem("gym_xp") || 0);
+    let currentLang = "python";
+
+    const el = (id) => document.getElementById(id);
+
+    function updateXP(add = 0) {
+        xp += add;
+        localStorage.setItem("gym_xp", xp);
+        el("xpDisplay").textContent = `XP: ${xp} | المستوى ${Math.floor(xp / 100) + 1}`;
+    }
+
+    function renderAnim(phase, resting) {
+        const color = resting ? "#ffab00" : phase === "warmup" ? "#ffab00" : phase === "cooldown" ? "#29b6f6" : "#00e676";
+        el("animBox").innerHTML = `
+            <svg width="110" height="85" viewBox="0 0 110 85">
+                <g class="anim-shape">
+                    <circle cx="55" cy="22" r="10" fill="${color}" />
+                    <rect x="43" y="35" width="24" height="26" rx="8" fill="${color}" opacity="0.85" />
+                    <rect x="20" y="42" width="70" height="6" rx="3" fill="#e5e7eb" />
+                </g>
+            </svg>`;
+    }
+
+    function formatTime(s) {
+        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function setStepper(phase) {
+        ["warmup", "workout", "cooldown"].forEach((p, i) => {
+            const node = el("st-" + p);
+            node.classList.remove("active", "done");
+            const cur = ["warmup", "workout", "cooldown"].indexOf(phase);
+            if (i < cur) node.classList.add("done");
+            if (i === cur) node.classList.add("active");
+        });
+    }
+
+    function startTimer(seconds, onDone) {
+        clearInterval(intervalId);
+        paused = false;
+        remaining = seconds;
+        el("timerDisplay").textContent = formatTime(remaining);
+        intervalId = setInterval(() => {
+            if (paused) return;
+            remaining--;
+            el("timerDisplay").textContent = formatTime(Math.max(0, remaining));
+            if (remaining <= 0) { clearInterval(intervalId); onDone(); }
+        }, 1000);
+    }
+
+    function buildQueue(key) {
+        const p = PLANS[key];
+        return [
+            ...p.warmup.map(x => ({ phase: "warmup", ...x })),
+            ...p.workout.map(x => ({ phase: "workout", ...x })),
+            ...p.cooldown.map(x => ({ phase: "cooldown", ...x }))
+        ];
+    }
+
+    function renderStep() {
+        isResting = false;
+        el("skipRestBtn").classList.add("hidden");
+        const item = queue[idx];
+        setStepper(item.phase);
+        renderAnim(item.phase, false);
+        el("progressBar").style.width = Math.round((idx / queue.length) * 100) + "%";
+        el("exName").textContent = item.name;
+        el("exMeta").textContent = item.meta;
+        el("exTip").textContent = "💡 " + item.tip;
+
+        const badge = el("phaseBadge");
+        badge.className = "phase-badge";
+        if (item.phase === "warmup") {
+            badge.textContent = "🔥 مرحلة التسخين";
+            badge.classList.add("p-warmup");
+            el("nextBtn").textContent = "التالي ▶";
+            startTimer(item.sec, nextStep);
+        } else if (item.phase === "workout") {
+            badge.textContent = `💪 التمرين الأساسي (${currentSet}/${item.sets})`;
+            badge.classList.add("p-workout");
+            clearInterval(intervalId);
+            el("timerDisplay").textContent = `مجموعة ${currentSet}/${item.sets}`;
+            el("nextBtn").textContent = currentSet < item.sets ? "✔ أنهيت المجموعة (راحة)" : "✔ أنهيت التمرين";
+        } else {
+            badge.textContent = "🧊 إراحة العضلات";
+            badge.classList.add("p-cooldown");
+            el("nextBtn").textContent = "التالي ▶";
+            startTimer(item.sec, nextStep);
+        }
+    }
+
+    function nextStep() {
+        clearInterval(intervalId);
+        const item = queue[idx];
+        if (item.phase === "workout" && !isResting) {
+            updateXP(15);
+            if (currentSet < item.sets) {
+                currentSet++;
+                isResting = true;
+                renderAnim("warmup", true);
+                el("skipRestBtn").classList.remove("hidden");
+                el("phaseBadge").textContent = "⏳ وقت الراحة";
+                el("phaseBadge").className = "phase-badge p-warmup";
+                el("exName").textContent = "التقط أنفاسك";
+                el("exMeta").textContent = "استعد للمجموعة التالية";
+                startTimer(item.rest, renderStep);
+                return;
+            }
+        } else {
+            updateXP(10);
+        }
+        idx++;
+        currentSet = 1;
+        if (idx >= queue.length) {
+            updateXP(30);
+            el("progressBar").style.width = "100%";
+            el("gameScreen").classList.add("hidden");
+            el("endScreen").classList.remove("hidden");
+            el("summaryText").textContent = `أكملت الجلسة كاملة! رصيدك: ${xp} XP.`;
+        } else {
+            renderStep();
+        }
+    }
+
+    el("startBtn").onclick = () => {
+        queue = buildQueue(el("planSelect").value);
+        idx = 0; currentSet = 1;
+        el("startScreen").classList.add("hidden");
+        el("endScreen").classList.add("hidden");
+        el("gameScreen").classList.remove("hidden");
+        renderStep();
+    };
+    el("nextBtn").onclick = () => isResting ? renderStep() : nextStep();
+    el("skipRestBtn").onclick = () => { clearInterval(intervalId); renderStep(); };
+    el("toggleTimerBtn").onclick = () => {
+        if (queue[idx]?.phase === "workout" && !isResting) return;
+        paused = !paused;
+        el("toggleTimerBtn").textContent = paused ? "▶ استئناف المؤقت" : "⏸ إيقاف/تشغيل المؤقت";
+    };
+    el("restartBtn").onclick = () => { el("endScreen").classList.add("hidden"); el("startScreen").classList.remove("hidden"); };
+
+    // التبويبات والأكواد
+    el("tabGame").onclick = () => {
+        el("tabGame").classList.add("active"); el("tabCode").classList.remove("active");
+        el("gameView").classList.remove("hidden"); el("codeView").classList.add("hidden");
+    };
+    el("tabCode").onclick = () => {
+        el("tabCode").classList.add("active"); el("tabGame").classList.remove("active");
+        el("codeView").classList.remove("hidden"); el("gameView").classList.add("hidden");
+        renderCode();
+    };
+    document.querySelectorAll("[data-lang]").forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll("[data-lang]").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentLang = btn.dataset.lang;
+            renderCode();
+        };
+    });
+    function renderCode() { el("codeOutput").textContent = CODE_SNIPPETS[currentLang].content; }
+    el("copyCodeBtn").onclick = () => navigator.clipboard?.writeText(CODE_SNIPPETS[currentLang].content);
+    el("downloadCodeBtn").onclick = () => {
+        const item = CODE_SNIPPETS[currentLang];
+        const blob = new Blob([item.content], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement
